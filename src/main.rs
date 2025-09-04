@@ -1,10 +1,13 @@
 //! Raymarched donut, using sdfs
 //! Result is a grid from [-1..1]^2 that animates on a terminal
 
-use std::{f32::consts::TAU, thread::sleep, time::Duration};
+use std::{
+    f32::consts::TAU,
+    thread::sleep,
+    time::{Duration, SystemTime},
+};
 
 // row major always
-type Board<const H: usize, const W: usize> = [[char; W]; H];
 type Mat = [[f32; 3]; 3];
 type V = [f32; 3];
 
@@ -14,9 +17,9 @@ const H: usize = 30;
 /// In characters
 const W: usize = 80;
 /// In, uh, Frames Per Second
-const FPS: u64 = 15;
+const FPS: u64 = 20;
 /// In Radians Per Frame
-const ANGLE_PER_FRAME: f32 = TAU / (1.35 * FPS as f32);
+const ANGLE_PER_FRAME: f32 = TAU / (3. * FPS as f32);
 /// Must be normalized !!
 const LIGHT_DIRECTION: V = [0.0, 1.0, 0.0];
 /// Ratio of terminal character height/width
@@ -138,7 +141,15 @@ fn main() {
 
     let mut t = 0;
 
+    let mut last_ran = SystemTime::now();
     loop {
+        let delta_time = last_ran.elapsed().unwrap();
+        if delta_time.as_micros() < 1_000_000 / FPS as u128 {
+            sleep(
+                (Duration::from_secs(1) / FPS as u32).saturating_sub(last_ran.elapsed().unwrap()),
+            );
+            continue;
+        }
         // think-y part
         for (grid_y, row) in b.iter_mut().enumerate() {
             for (grid_x, elem) in row.iter_mut().enumerate() {
@@ -156,7 +167,6 @@ fn main() {
             }
             println!();
         }
-        // wait-y part
-        sleep(Duration::from_millis(1000 / FPS));
+        last_ran = SystemTime::now();
     }
 }
