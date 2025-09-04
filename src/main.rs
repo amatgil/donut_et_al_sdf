@@ -25,16 +25,6 @@ const BACKGROUND: char = ' ';
 const EPSILON: f32 = 0.001;
 const FROSTING_THRESHOLD: f32 = TAU / 3.0;
 
-fn print_board<const H: usize, const W: usize>(b: &Board<H, W>) {
-    print!("{}[2J", 27 as char);
-    for row in b {
-        for elem in row {
-            print!("{elem}");
-        }
-        println!();
-    }
-}
-
 /// Object is assumed to exist "centered at" the origin
 /// Returns distance to object
 fn _sphere_sdf([x, y, z]: V) -> f32 {
@@ -149,6 +139,7 @@ fn main() {
     let mut t = 0;
 
     loop {
+        // think-y part
         for (grid_y, row) in b.iter_mut().enumerate() {
             for (grid_x, elem) in row.iter_mut().enumerate() {
                 let y = (grid_y as f32 / H as f32 - 0.5) * y_ran * H as f32 / W as f32 * CHAR_PROP;
@@ -157,7 +148,15 @@ fn main() {
             }
         }
         t += 1;
-        print_board(&b);
+        // print-y part
+        print!("{}[2J", 27 as char);
+        for row in b {
+            for elem in row {
+                print!("{elem}");
+            }
+            println!();
+        }
+        // wait-y part
         sleep(Duration::from_millis(1000 / FPS));
     }
 }
