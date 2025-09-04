@@ -10,12 +10,13 @@ const H: usize = 30;
 const W: usize = 80;
 const FPS: u64 = 15;
 const ANGLE_PER_FRAME: f32 = TAU / (1.35 * FPS as f32);
-
-/// Ratio between character height/width (in terminal)
+/// Must be normalized !!
+const LIGHT_DIRECTION: Vec = [0.0, -1.0, 0.0];
+/// Ratio of character height/width
 const CHAR_PROP: f32 = 2.0;
-
 const BACKGROUND: char = '.';
 const EPSILON: f32 = 0.001;
+const FROSTING_THRESHOLD: f32 = TAU / 3.0;
 
 fn print_board<const H: usize, const W: usize>(b: &Board<H, W>) {
     print!("{}[2J", 27 as char);
@@ -56,6 +57,7 @@ fn donut_sdf(x: f32, y: f32, z: f32) -> f32 {
 
 // row major order !!
 type Mat = [[f32; 3]; 3];
+type Vec = [f32; 3];
 fn mat_mul(a: Mat, b: Mat) -> Mat {
     let mut res = [[0.0; 3]; 3];
     for i in 0..3 {
@@ -67,7 +69,18 @@ fn mat_mul(a: Mat, b: Mat) -> Mat {
     }
     res
 }
-fn rotate(x: f32, y: f32, z: f32, theta: f32) -> (f32, f32, f32) {
+
+fn normal_of(sdf: impl Fn(f32, f32, f32) -> f32, x: f32, y: f32, z: f32) -> [f32; 3] {
+    const E: f32 = 0.001; // epsilon
+    let nx = sdf(x + E, y, z) - sdf(x - E, y, z);
+    let ny = sdf(x, y + E, z) - sdf(x, y - E, z);
+    let nz = sdf(x, y, z + E) - sdf(x, y, z - E);
+    let mag = (sq(nx) + sq(ny) + sq(nz)).sqrt();
+
+    [nx / mag, ny / mag, nz / mag]
+}
+
+fn rotate(x: f32, y: f32, z: f32, theta: f32) -> [f32; 3] {
     // Through the magic of wikipedia
     // The thetas are slightly different to seem more random and unpredictable
     let tx = theta; // theta x
@@ -94,19 +107,27 @@ fn rotate(x: f32, y: f32, z: f32, theta: f32) -> (f32, f32, f32) {
     let ry = x * rot[1][0] + y * rot[1][1] + z * rot[1][2];
     let rz = x * rot[2][0] + y * rot[2][1] + z * rot[2][2];
 
-    (rx, ry, rz)
+    [rx, ry, rz]
 }
 
-fn value_at(x: f32, y: f32, t: u32, sdf: impl Fn(f32, f32, f32) -> f32) -> char {
+fn angle_between(u: Vec, v: Vec) -> f32 {
+    0.0
+}
+
+fn value_at(input_x: f32, input_y: f32, t: u32, sdf: impl Fn(f32, f32, f32) -> f32) -> char {
     const MAX_ITERS: u8 = 30;
     let mut z = -10.0;
 
     for _ in 0..MAX_ITERS {
-        let (tx, ty, tz) = rotate(x, y, z, t as f32 * ANGLE_PER_FRAME);
+        let [tx, ty, tz] = rotate(input_x, input_y, z, t as f32 * ANGLE_PER_FRAME);
         let min_dist = sdf(tx, ty, tz);
 
         if min_dist < 0.0 || min_dist < EPSILON {
-            return '#';
+            if angle_between(LIGHT_DIRECTION, normal_of(sdf, tx, ty, tz)) < FROSTING_THRESHOLD {
+                return '#';
+            } else {
+                return 'o';
+            }
         } else if min_dist > 10000. {
             return BACKGROUND;
         } else {
