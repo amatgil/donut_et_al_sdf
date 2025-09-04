@@ -11,10 +11,10 @@ const W: usize = 80;
 const FPS: u64 = 15;
 const ANGLE_PER_FRAME: f32 = TAU / (1.35 * FPS as f32);
 /// Must be normalized !!
-const LIGHT_DIRECTION: Vec = [0.0, -1.0, 0.0];
+const LIGHT_DIRECTION: Vec = [0.0, 1.0, 0.0];
 /// Ratio of character height/width
 const CHAR_PROP: f32 = 2.0;
-const BACKGROUND: char = '.';
+const BACKGROUND: char = ' ';
 const EPSILON: f32 = 0.001;
 const FROSTING_THRESHOLD: f32 = TAU / 3.0;
 
@@ -41,7 +41,7 @@ fn cb(x: f32) -> f32 {
 /// Returns distance to object
 fn sphere_sdf(x: f32, y: f32, z: f32) -> f32 {
     const R: f32 = 0.4;
-    (sq(x) + sq(y) + sq(z)).sqrt() - R
+    magnitude([x, y, z]) - R
 }
 
 /// Object is assumed to exist "centered at" the origin
@@ -75,7 +75,7 @@ fn normal_of(sdf: impl Fn(f32, f32, f32) -> f32, x: f32, y: f32, z: f32) -> [f32
     let nx = sdf(x + E, y, z) - sdf(x - E, y, z);
     let ny = sdf(x, y + E, z) - sdf(x, y - E, z);
     let nz = sdf(x, y, z + E) - sdf(x, y, z - E);
-    let mag = (sq(nx) + sq(ny) + sq(nz)).sqrt();
+    let mag = magnitude([nx, ny, nz]);
 
     [nx / mag, ny / mag, nz / mag]
 }
@@ -111,7 +111,15 @@ fn rotate(x: f32, y: f32, z: f32, theta: f32) -> [f32; 3] {
 }
 
 fn angle_between(u: Vec, v: Vec) -> f32 {
-    0.0
+    // θ = cos⁻¹ [ (a · b) / (|a| |b|) ].
+    let dot: f32 = u.iter().zip(v).map(|(a, b)| a * b).sum();
+    let mag = magnitude(u) * magnitude(v);
+
+    (dot / mag).acos()
+}
+
+fn magnitude(v: Vec) -> f32 {
+    (sq(v[0]) + sq(v[1]) + sq(v[2])).sqrt()
 }
 
 fn value_at(input_x: f32, input_y: f32, t: u32, sdf: impl Fn(f32, f32, f32) -> f32) -> char {
@@ -124,7 +132,7 @@ fn value_at(input_x: f32, input_y: f32, t: u32, sdf: impl Fn(f32, f32, f32) -> f
 
         if min_dist < 0.0 || min_dist < EPSILON {
             if angle_between(LIGHT_DIRECTION, normal_of(sdf, tx, ty, tz)) < FROSTING_THRESHOLD {
-                return '#';
+                return '·';
             } else {
                 return 'o';
             }
