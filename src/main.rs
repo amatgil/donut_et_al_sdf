@@ -27,6 +27,7 @@ const CHAR_PROP: f32 = 2.0;
 const BACKGROUND: char = ' ';
 const EPSILON: f32 = 0.001;
 const FROSTING_THRESHOLD: f32 = TAU / 3.0;
+const COMPUTE_TIME_AVG_N: u32 = 100;
 
 /// Object is assumed to exist "centered at" the origin
 /// Returns distance to object
@@ -142,6 +143,7 @@ fn main() {
     let mut t = 0;
 
     let mut last_ran = SystemTime::now();
+    let mut compute_time_avg = 0.0;
     loop {
         let delta_time = last_ran.elapsed().unwrap();
         if delta_time.as_micros() < 1_000_000 / FPS as u128 {
@@ -151,6 +153,7 @@ fn main() {
             continue;
         }
         // think-y part
+        let before_thinking = SystemTime::now();
         for (grid_y, row) in b.iter_mut().enumerate() {
             for (grid_x, elem) in row.iter_mut().enumerate() {
                 let y = (grid_y as f32 / H as f32 - 0.5) * y_ran * H as f32 / W as f32 * CHAR_PROP;
@@ -158,9 +161,22 @@ fn main() {
                 *elem = value_at(x, y, t, donut_sdf);
             }
         }
+        let after_thinking = SystemTime::now();
         t += 1;
         // print-y part
+        let compute_time = after_thinking
+            .duration_since(before_thinking)
+            .unwrap()
+            .as_secs_f32();
         print!("{}[2J", 27 as char);
+        print!(
+            "Computation framerate: {:07.2}FPS ({}s)",
+            1. / compute_time_avg,
+            compute_time_avg
+        );
+        compute_time_avg = compute_time_avg * (COMPUTE_TIME_AVG_N as f32 - 1.)
+            / COMPUTE_TIME_AVG_N as f32
+            + compute_time / COMPUTE_TIME_AVG_N as f32;
         for row in b {
             for elem in row {
                 print!("{elem}");
