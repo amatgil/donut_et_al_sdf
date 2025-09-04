@@ -31,6 +31,10 @@ fn print_board<const H: usize, const W: usize>(b: &Board<H, W>) {
 fn sq(x: f32) -> f32 {
     x * x
 }
+/// Cube, beacuse both x*x*x and x.powi(3) are ugly
+fn cb(x: f32) -> f32 {
+    x * x * x
+}
 
 /// Object is assumed to exist "centered at" the origin
 /// Returns distance to object
@@ -42,21 +46,55 @@ fn sphere_sdf(x: f32, y: f32, z: f32) -> f32 {
 /// Object is assumed to exist "centered at" the origin
 /// Returns distance to object
 fn donut_sdf(x: f32, y: f32, z: f32) -> f32 {
-    const R: f32 = 0.4;
-    const T: f32 = 0.3; // Distance between inner and outer radii
+    const R: f32 = 0.7;
+    const T: f32 = 0.5; // Distance between inner and outer radii
     let xy_d = (sq(x) + sq(y)).sqrt() - R;
     let d = (sq(xy_d) + sq(z)).sqrt();
 
     d - T / 2.0
 }
 
+// row major order !!
+type Mat = [[f32; 3]; 3];
+fn mat_mul(a: Mat, b: Mat) -> Mat {
+    let mut res = [[0.0; 3]; 3];
+    for i in 0..3 {
+        for j in 0..3 {
+            for k in 0..3 {
+                res[i][j] += a[i][k] * b[k][j];
+            }
+        }
+    }
+    res
+}
 fn rotate(x: f32, y: f32, z: f32, theta: f32) -> (f32, f32, f32) {
-    // Through the magic of wolfram alpha!
-    // This is (x,y,z)*Rz(theta)*Rx(theta)
-    let (s, c) = theta.sin_cos();
-    let rx = x * c - z * s;
-    let rz = x * s + z * c;
-    (rx, y, rz)
+    // Through the magic of wikipedia
+    // The thetas are slightly different to seem more random and unpredictable
+    let tx = theta; // theta x
+    let ty = theta * 1.1; // theta y
+    let tz = theta * 1.05; // theta z
+    let rot_x = [
+        [1.0, 0.0, 0.0],
+        [0.0, tx.cos(), -tx.sin()],
+        [0.0, tx.sin(), tx.cos()],
+    ];
+    let rot_y = [
+        [ty.cos(), 0.0, ty.sin()],
+        [0.0, 1.0, 0.0],
+        [-ty.sin(), 0.0, ty.cos()],
+    ];
+    let rot_z = [
+        [tz.cos(), -tz.sin(), 0.0],
+        [tz.sin(), tz.cos(), 0.0],
+        [0.0, 0.0, 1.0],
+    ];
+    let rot = mat_mul(rot_x, mat_mul(rot_y, rot_z));
+
+    let rx = x * rot[0][0] + y * rot[0][1] + z * rot[0][2];
+    let ry = x * rot[1][0] + y * rot[1][1] + z * rot[1][2];
+    let rz = x * rot[2][0] + y * rot[2][1] + z * rot[2][2];
+
+    (rx, ry, rz)
 }
 
 fn value_at(x: f32, y: f32, t: u32, sdf: impl Fn(f32, f32, f32) -> f32) -> char {
