@@ -3,15 +3,17 @@
 
 use std::{f32::consts::TAU, thread::sleep, time::Duration};
 
-// row major
+// row major always
 type Board<const H: usize, const W: usize> = [[char; W]; H];
+type Mat = [[f32; 3]; 3];
+type V = [f32; 3];
 
 const H: usize = 30;
 const W: usize = 80;
 const FPS: u64 = 15;
 const ANGLE_PER_FRAME: f32 = TAU / (1.35 * FPS as f32);
 /// Must be normalized !!
-const LIGHT_DIRECTION: Vec = [0.0, 1.0, 0.0];
+const LIGHT_DIRECTION: V = [0.0, 1.0, 0.0];
 /// Ratio of character height/width
 const CHAR_PROP: f32 = 2.0;
 const BACKGROUND: char = ' ';
@@ -28,36 +30,24 @@ fn print_board<const H: usize, const W: usize>(b: &Board<H, W>) {
     }
 }
 
-/// Square, beacuse both x*x and x.powi(2) are ugly
-fn sq(x: f32) -> f32 {
-    x * x
-}
-/// Cube, beacuse both x*x*x and x.powi(3) are ugly
-fn cb(x: f32) -> f32 {
-    x * x * x
-}
-
 /// Object is assumed to exist "centered at" the origin
 /// Returns distance to object
-fn sphere_sdf(x: f32, y: f32, z: f32) -> f32 {
+fn _sphere_sdf([x, y, z]: V) -> f32 {
     const R: f32 = 0.4;
     magnitude([x, y, z]) - R
 }
 
 /// Object is assumed to exist "centered at" the origin
 /// Returns distance to object
-fn donut_sdf(x: f32, y: f32, z: f32) -> f32 {
+fn donut_sdf([x, y, z]: V) -> f32 {
     const R: f32 = 0.7;
     const T: f32 = 0.5; // Distance between inner and outer radii
-    let xy_d = (sq(x) + sq(y)).sqrt() - R;
-    let d = (sq(xy_d) + sq(z)).sqrt();
+    let xy_d = (x * x + y * y).sqrt() - R;
+    let d = (xy_d * xy_d + z * z).sqrt();
 
     d - T / 2.0
 }
 
-// row major order !!
-type Mat = [[f32; 3]; 3];
-type Vec = [f32; 3];
 fn mat_mul(a: Mat, b: Mat) -> Mat {
     let mut res = [[0.0; 3]; 3];
     for i in 0..3 {
@@ -70,11 +60,11 @@ fn mat_mul(a: Mat, b: Mat) -> Mat {
     res
 }
 
-fn normal_of(sdf: impl Fn(f32, f32, f32) -> f32, x: f32, y: f32, z: f32) -> [f32; 3] {
+fn normal_of(sdf: impl Fn(V) -> f32, [x, y, z]: V) -> [f32; 3] {
     const E: f32 = 0.001; // epsilon
-    let nx = sdf(x + E, y, z) - sdf(x - E, y, z);
-    let ny = sdf(x, y + E, z) - sdf(x, y - E, z);
-    let nz = sdf(x, y, z + E) - sdf(x, y, z - E);
+    let nx = sdf([x + E, y, z]) - sdf([x - E, y, z]);
+    let ny = sdf([x, y + E, z]) - sdf([x, y - E, z]);
+    let nz = sdf([x, y, z + E]) - sdf([x, y, z - E]);
     let mag = magnitude([nx, ny, nz]);
 
     [nx / mag, ny / mag, nz / mag]
@@ -110,28 +100,28 @@ fn rotate(x: f32, y: f32, z: f32, theta: f32) -> [f32; 3] {
     [rx, ry, rz]
 }
 
-fn angle_between(u: Vec, v: Vec) -> f32 {
-    // θ = cos⁻¹ [ (a · b) / (|a| |b|) ].
+fn angle_between(u: V, v: V) -> f32 {
+    // thank you wikipedia: θ = cos⁻¹ [ (a · b) / (|a| |b|) ].
     let dot: f32 = u.iter().zip(v).map(|(a, b)| a * b).sum();
     let mag = magnitude(u) * magnitude(v);
 
     (dot / mag).acos()
 }
 
-fn magnitude(v: Vec) -> f32 {
-    (sq(v[0]) + sq(v[1]) + sq(v[2])).sqrt()
+fn magnitude(v: V) -> f32 {
+    v.iter().map(|i| i * i).sum::<f32>().sqrt()
 }
 
-fn value_at(input_x: f32, input_y: f32, t: u32, sdf: impl Fn(f32, f32, f32) -> f32) -> char {
+fn value_at(input_x: f32, input_y: f32, t: u32, sdf: impl Fn(V) -> f32) -> char {
     const MAX_ITERS: u8 = 30;
     let mut z = -10.0;
 
     for _ in 0..MAX_ITERS {
-        let [tx, ty, tz] = rotate(input_x, input_y, z, t as f32 * ANGLE_PER_FRAME);
-        let min_dist = sdf(tx, ty, tz);
+        let t = rotate(input_x, input_y, z, t as f32 * ANGLE_PER_FRAME);
+        let min_dist = sdf(t);
 
         if min_dist < 0.0 || min_dist < EPSILON {
-            if angle_between(LIGHT_DIRECTION, normal_of(sdf, tx, ty, tz)) < FROSTING_THRESHOLD {
+            if angle_between(LIGHT_DIRECTION, normal_of(sdf, t)) < FROSTING_THRESHOLD {
                 return '·';
             } else {
                 return 'o';
