@@ -137,23 +137,22 @@ fn value_at(input_x: f32, input_y: f32, t: u32, sdf: impl Fn(V) -> f32) -> char 
             z += min_dist;
         }
     }
-    return BACKGROUND;
+    BACKGROUND
 }
 
 fn main() {
     let mut b = [[BACKGROUND; W]; H];
 
-    let x_range = 3.0; // x axis will span -3..3
-    let y_range = 3.0; // y axis will span -3..3
+    let x_ran = 3.0; // x axis will span -3..3
+    let y_ran = 3.0; // y axis will span -3..3
 
     let mut t = 0;
 
     loop {
         for (grid_y, row) in b.iter_mut().enumerate() {
             for (grid_x, elem) in row.iter_mut().enumerate() {
-                let y =
-                    (grid_y as f32 / H as f32 - 0.5) * y_range * H as f32 / W as f32 * CHAR_PROP;
-                let x = (grid_x as f32 / W as f32 - 0.5) * x_range;
+                let y = (grid_y as f32 / H as f32 - 0.5) * y_ran * H as f32 / W as f32 * CHAR_PROP;
+                let x = (grid_x as f32 / W as f32 - 0.5) * x_ran;
                 *elem = value_at(x, y, t, donut_sdf);
             }
         }
