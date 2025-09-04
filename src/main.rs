@@ -8,13 +8,18 @@ type Board<const H: usize, const W: usize> = [[char; W]; H];
 type Mat = [[f32; 3]; 3];
 type V = [f32; 3];
 
+// ==== Parameters, yippee ====
+/// In characters
 const H: usize = 30;
+/// In characters
 const W: usize = 80;
+/// In, uh, Frames Per Second
 const FPS: u64 = 15;
+/// In Radians Per Frame
 const ANGLE_PER_FRAME: f32 = TAU / (1.35 * FPS as f32);
 /// Must be normalized !!
 const LIGHT_DIRECTION: V = [0.0, 1.0, 0.0];
-/// Ratio of character height/width
+/// Ratio of terminal character height/width
 const CHAR_PROP: f32 = 2.0;
 const BACKGROUND: char = ' ';
 const EPSILON: f32 = 0.001;
