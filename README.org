@@ -3,6 +3,8 @@
 
 It rotates in all three axes at once (at different rates)
 
+(Note that it looks much better in the terminal, the GitHub monospace font is weirdly tall and thin; I recommend [[https://dyalog.github.io/APL387/][APL387]])
+
 #+begin_example
 Computation framerate: 1911.90FPS (0.0005230408s)
 
