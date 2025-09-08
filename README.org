@@ -1,0 +1,36 @@
+* Donutsdf
+=cargo run --release= gets you a rotating, textured donut
+
+It rotates in all three axes at once (at different rates)
+
+#+begin_example
+Computation framerate: 1911.90FPS (0.0005230408s)
+
+
+
+                                oooooooooooooooooo
+                           ooooooooooooooooooooooooooo
+                        ooooooooooooooooooooooooooooooooo
+                      ···························oooooooooo
+                    ·································oooooooo
+                   ······································ooooo
+                  ····················     ················ooooo
+                 ················               ·············ooo
+                ···············                   ·············oo
+                ··············                      ··············
+               ··············                       ··············
+               ··············                       ··············
+               ··············                       ··············
+               ·············o                      ··············
+                ············ooo                   ···············
+                 ···········ooooo               ················
+                 ············ooooooooo     ooooo···············
+                   ···········oooooooooooooooooo··············
+                    ············oooooooooooooo···············
+                      ···············ooooo·················
+                        ·································
+                           ···························
+                               ··················
+
+
+#+end_example
